@@ -1,9 +1,8 @@
-name: Build Android APK
+name: Build Orbit AI APK
 
 on:
   push:
     branches: [main]
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -15,36 +14,53 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Verify source archive
+        run: |
+          test -f orbit_ai_autonomous_v0.5_source.zip
+          unzip -t orbit_ai_autonomous_v0.5_source.zip
+
       - name: Extract Android project
         run: |
           mkdir project
-          unzip -q orbit_ai_android_apk_project.zip -d project
-          ls -la project
+          unzip -q orbit_ai_autonomous_v0.5_source.zip -d project
+          test -f project/app/src/main/AndroidManifest.xml
+          test -f project/app/src/main/java/com/orbitai/mobile/MainActivity.java
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
       - name: Build debug APK
         working-directory: project
         run: gradle --no-daemon assembleDebug
-      - name: Rename APK for release
-        if: startsWith(github.ref, 'refs/tags/')
-        run: cp project/app/build/outputs/apk/debug/*.apk "Orbit-AI-${GITHUB_REF_NAME}.apk"
+
       - name: Upload APK artifact
-        if: startsWith(github.ref, 'refs/heads/main')
         uses: actions/upload-artifact@v4
         with:
-          name: orbit-ai-debug-apk
-          path: project/app/build/outputs/apk/debug/*.apk
+          name: orbit-ai-v0.5-debug-apk
+          path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Rename APK for release
+        run: cp project/app/build/outputs/apk/debug/app-debug.apk Orbit-AI-v0.5.0.apk
+
       - name: Publish APK to GitHub Releases
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: Orbit-AI-${{ github.ref_name }}.apk
+          tag_name: v0.5.0
+          target_commitish: main
+          name: Orbit AI v0.5.0
+          body: |
+            Orbit AI Android debug build.
+            Install the APK on Android. This build requires a Gemini API key entered by the user in app Settings for AI responses.
+          files: Orbit-AI-v0.5.0.apk
           generate_release_notes: true
