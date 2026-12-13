@@ -14,55 +14,53 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Verify source archive
         run: |
           ARCHIVE='orbit_ai_autonomous_v0.5_source(1).zip'
           test -f "$ARCHIVE"
           unzip -t "$ARCHIVE"
-
-      - name: Extract and prepare v0.5.1 project
+      - name: Extract and prepare v0.5.2 project
         run: |
           mkdir project
           unzip -q 'orbit_ai_autonomous_v0.5_source(1).zip' -d project
           test -f project/app/src/main/AndroidManifest.xml
-          python3 .github/scripts/prepare_v051.py project
-
+          python3 .github/scripts/prepare_v052.py project
+          node --check project/app/src/main/assets/www/app.js
+          grep -q "versionName '0.5.2'" project/app/build.gradle
+          ! grep -q 'getApiKey()' project/app/src/main/java/com/orbitai/mobile/MainActivity.java
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
-      - name: Build debug APK
+      - name: Build and verify APK
         working-directory: project
-        run: gradle --no-daemon assembleDebug
-
+        run: |
+          gradle --no-daemon assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          unzip -t app/build/outputs/apk/debug/app-debug.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: orbit-ai-v0.5.1-debug-apk
+          name: orbit-ai-v0.5.2-debug-apk
           path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
-
       - name: Rename APK for release
-        run: cp project/app/build/outputs/apk/debug/app-debug.apk Orbit-AI-v0.5.1.apk
-
+        run: cp project/app/build/outputs/apk/debug/app-debug.apk Orbit-AI-v0.5.2.apk
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.5.1
+          tag_name: v0.5.2
           target_commitish: main
-          name: Orbit AI v0.5.1
+          name: Orbit AI v0.5.2
           body: |
             Orbit AI Android update.
-            This update improves Gemini connection handling with transient-failure retries, longer timeouts, and clearer API errors.
-            Same application ID as v0.5.0, so Android installs it as an update.
-          files: Orbit-AI-v0.5.1.apk
+            Improves Gemini responsiveness and request reliability, makes key status safer, and fixes one-off voice-service cleanup.
+            Same application ID as v0.5.0 and v0.5.1, so Android installs this as an update.
+          files: Orbit-AI-v0.5.2.apk
           generate_release_notes: true
