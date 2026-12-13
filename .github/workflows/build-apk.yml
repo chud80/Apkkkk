@@ -17,13 +17,14 @@ jobs:
 
       - name: Verify source archive
         run: |
-          test -f orbit_ai_autonomous_v0.5_source(1).zip
-          unzip -t orbit_ai_autonomous_v0.5_source(1).zip
+          ARCHIVE='orbit_ai_autonomous_v0.5_source(1).zip'
+          test -f "$ARCHIVE"
+          unzip -t "$ARCHIVE"
 
       - name: Extract Android project
         run: |
           mkdir project
-          unzip -q orbit_ai_autonomous_v0.5_source(1).zip -d project
+          unzip -q 'orbit_ai_autonomous_v0.5_source(1).zip' -d project
           test -f project/app/src/main/AndroidManifest.xml
           test -f project/app/src/main/java/com/orbitai/mobile/MainActivity.java
 
