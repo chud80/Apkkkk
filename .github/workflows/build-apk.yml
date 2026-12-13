@@ -3,9 +3,6 @@ name: Build Android APK
 on:
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/build-apk.yml'
-      - 'orbit_ai_android_apk_project.zip'
   workflow_dispatch:
 
 permissions:
